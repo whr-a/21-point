@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>21 点 · 好友牌桌</title>
+<style>
+:root{--cw:62px;--gold:#e8c66a;--felt:#12704a;--wood:#4a2912}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:#f4efe2;
+  background:radial-gradient(ellipse at 50% 0%,#2b2f3a 0%,#14161c 55%,#0a0b0e 100%);overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+[hidden]{display:none!important}
+
+/* ---------- 登录 ---------- */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(ellipse at 50% 40%,#17805a 0%,#0b4a32 55%,#04241a 100%)}
+.panel{width:100%;max-width:380px;background:rgba(8,20,15,.78);border:1px solid rgba(232,198,106,.45);border-radius:20px;
+  padding:34px 28px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);text-align:center;backdrop-filter:blur(6px)}
+.logo{font-size:54px;line-height:1;letter-spacing:6px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.logo .r{color:#e5484d}
+h1{margin:14px 0 4px;font-size:30px;letter-spacing:8px;color:var(--gold);font-weight:700;font-family:Georgia,"Songti SC",serif}
+.sub{opacity:.7;font-size:13px;margin-bottom:24px}
+.panel label{display:block;text-align:left;font-size:12px;opacity:.75;margin:14px 2px 6px;letter-spacing:1px}
+.panel input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);
+  color:#fff;font-size:16px;outline:none;user-select:text}
+.panel input:focus{border-color:var(--gold)}
+.gold{background:linear-gradient(#f3d98a,#c9a243);color:#2a1c05;font-weight:700;border-radius:12px;padding:13px 22px;font-size:16px;
+  box-shadow:0 4px 0 #8c6c1f,0 8px 18px rgba(0,0,0,.4);transition:transform .08s}
+.gold:active{transform:translateY(3px);box-shadow:0 1px 0 #8c6c1f}
+#go{width:100%;margin-top:24px;letter-spacing:4px}
+.rules{margin-top:20px;font-size:12px;opacity:.6;line-height:1.7}
+#lerr{color:#ff9a9a;font-size:13px;min-height:18px;margin-top:10px}
+
+/* ---------- 游戏布局 ---------- */
+#game{position:fixed;inset:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(0,0,0,.45);border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;flex:none}
+header .brand{color:var(--gold);font-weight:700;letter-spacing:2px;font-family:Georgia,serif}
+header .room{background:rgba(255,255,255,.1);padding:3px 10px;border-radius:99px;font-size:12px}
+header .sp{flex:1}
+header .mychips{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.hbtn{background:rgba(255,255,255,.1);border-radius:8px;padding:6px 11px;font-size:13px}
+.hbtn:hover{background:rgba(255,255,255,.18)}
+#mid{flex:1;display:flex;min-height:0}
+#tablewrap{flex:1;min-width:0;padding:12px 14px 6px;display:flex}
+.felt{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;
+  border-radius:36px 36px 46% 46% / 36px 36px 30% 30%;
+  background:radial-gradient(ellipse at 50% 25%,#23966a 0%,var(--felt) 45%,#0a4a30 100%);
+  border:14px solid var(--wood);
+  box-shadow:0 0 0 2px #2a1508,0 0 0 4px #7a4a22 inset,0 20px 50px rgba(0,0,0,.6),inset 0 0 80px rgba(0,0,0,.45);overflow:hidden}
+.felt::before{content:"";position:absolute;inset:0;opacity:.18;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Ccircle cx='1' cy='1' r='.7' fill='%23000'/%3E%3Ccircle cx='4' cy='4' r='.7' fill='%23fff' opacity='.5'/%3E%3C/svg%3E")}
+.felt>*{position:relative}
+.shoe{position:absolute!important;right:22px;top:16px;font-size:11px;opacity:.75;text-align:center}
+.shoe i{display:block;width:44px;height:30px;margin:0 auto 4px;border-radius:5px;background:linear-gradient(135deg,#7b1620,#3d0a10);border:2px solid #e8dcc0;box-shadow:3px 3px 0 #2c070b,6px 6px 0 rgba(0,0,0,.3)}
+#dealer{margin-top:14px;text-align:center;min-height:calc(var(--cw)*1.42 + 46px)}
+.dlabel{font-size:12px;letter-spacing:6px;color:var(--gold);opacity:.9;margin-bottom:8px}
+.legend{margin-top:6px;font-family:Georgia,"Songti SC",serif;color:rgba(232,198,106,.5);font-size:13px;letter-spacing:4px;text-align:center;line-height:1.7}
+.legend b{font-size:17px;font-weight:400;letter-spacing:6px}
+#msg{margin:4px 0;min-height:30px;padding:5px 16px;border-radius:99px;background:rgba(0,0,0,.35);font-size:14px;letter-spacing:1px;transition:opacity .2s}
+#msg:empty{opacity:0}
+#seats{flex:1;width:100%;display:flex;justify-content:center;align-items:flex-end;gap:1.2%;padding:0 3% 5%}
+.seat{flex:1;max-width:190px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  transform:translateY(var(--oy,0));transition:filter .2s}
+.hands{display:flex;gap:8px;justify-content:center;min-height:calc(var(--cw)*1.42 + 26px);align-items:flex-end}
+.hand{display:flex;flex-direction:column;align-items:center;position:relative;padding:4px;border-radius:10px;border:2px solid transparent}
+.hand.active{border-color:var(--gold);background:rgba(232,198,106,.12);box-shadow:0 0 18px rgba(232,198,106,.5);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 6px rgba(232,198,106,.3)}}
+.cards{display:flex;justify-content:center}
+.cards .card+.card{margin-left:calc(var(--cw)*-.58)}
+.card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.1);background:linear-gradient(160deg,#fff,#eeeae0);color:#16181d;
+  position:relative;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.2);font-family:Georgia,"Times New Roman",serif}
+.card.red{color:#c8232c}
+.card .cr{position:absolute;left:calc(var(--cw)*.09);top:calc(var(--cw)*.05);font-size:calc(var(--cw)*.3);line-height:1;font-weight:700;text-align:center}
+.card .cr i{display:block;font-style:normal;font-size:calc(var(--cw)*.26);margin-top:1px}
+.card .cr.br{left:auto;top:auto;right:calc(var(--cw)*.09);bottom:calc(var(--cw)*.05);transform:rotate(180deg)}
+.card .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.52);padding-left:calc(var(--cw)*.2)}
+.card.back{background:#8c1c28;border:calc(var(--cw)*.06) solid #f5efe0}
+.card.back::after{content:"";position:absolute;inset:3px;border-radius:3px;border:1px solid rgba(255,215,130,.6);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 4px,transparent 4px 8px),repeating-linear-gradient(-45deg,rgba(0,0,0,.18) 0 4px,transparent 4px 8px)}
+.card.in{animation:dealIn .38s cubic-bezier(.2,.8,.3,1) backwards}
+#dealer .cards{perspective:600px}
+.card.flip::before,.card.flip2::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;border:calc(var(--cw)*.06) solid #f5efe0;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 4px,transparent 4px 8px),repeating-linear-gradient(-45deg,rgba(0,0,0,.18) 0 4px,transparent 4px 8px),#8c1c28}
+.card.flip{animation:flipA 1.6s ease-in-out .5s}
+.card.flip::before{animation:flipB 1.6s step-end .5s both}
+.card.flip2{animation:dealIn .4s cubic-bezier(.2,.8,.3,1) backwards,flipA 1.5s ease-in-out 1s}
+.card.flip2::before{animation:flipB 1.5s step-end 1s both}
+@keyframes flipA{0%{transform:rotateY(0)}15%{transform:rotateY(0) translateY(-10px) scale(1.08)}50%{transform:rotateY(90deg) translateY(-10px) scale(1.08)}85%{transform:rotateY(0) translateY(-10px) scale(1.08)}100%{transform:rotateY(0)}}
+@keyframes flipB{0%{opacity:1}50%{opacity:0}100%{opacity:0}}
+.tot.late{animation:totIn .3s var(--d) backwards}
+@keyframes totIn{from{opacity:0;transform:scale(.5)}}
+@keyframes dealIn{from{transform:translate(40vw,-45vh) rotate(160deg) scale(.6);opacity:0}}
+.tot{margin-top:5px;font-size:12px;font-weight:700;background:rgba(0,0,0,.6);padding:2px 9px;border-radius:99px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot.bust{background:#a3222a}.tot.bj{background:linear-gradient(#f3d98a,#c9a243);color:#2a1c05}
+.res{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);padding:3px 10px;border-radius:6px;font-weight:800;font-size:14px;
+  white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.6,.4,1) backwards;z-index:3}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(0) rotate(-30deg)}}
+.res.win,.res.bj{background:#f1c84b;color:#2a1c05}.res.lose,.res.bust{background:#b3262e;color:#fff}.res.push{background:#d9dde3;color:#222}
+.spot{margin-top:4px;width:calc(var(--cw)*1.05);height:calc(var(--cw)*1.05);max-width:74px;max-height:74px;border-radius:50%;border:2px solid rgba(232,198,106,.45);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(232,198,106,.55);letter-spacing:1px;background:rgba(0,0,0,.12)}
+.chip{--c:#2c63c9;width:78%;height:78%;border-radius:50%;background:
+  radial-gradient(circle,var(--c) 0 52%,transparent 53%),
+  repeating-conic-gradient(#fff 0 18deg,var(--c) 18deg 45deg);
+  border:2px solid rgba(0,0,0,.35);box-shadow:0 3px 0 rgba(0,0,0,.45),0 5px 8px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px;letter-spacing:0;text-shadow:0 1px 2px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
+.c10{--c:#2c63c9}.c25{--c:#1d8a4c}.c50{--c:#c43a2f}.c100{--c:#22252b}.c500{--c:#7a3fb5}
+.plate{margin-top:6px;width:100%;max-width:150px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:5px 6px;text-align:center}
+.plate .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .ch{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+.seat.me .plate{border-color:var(--gold);background:rgba(60,45,5,.65)}
+.seat.off .plate{opacity:.45}
+.seat.empty .plate{background:transparent;border-style:dashed;opacity:.45}
+.seat.turn .plate{box-shadow:0 0 14px rgba(232,198,106,.7)}
+.rdy{font-size:11px;margin-top:2px;opacity:.55}.rdy.y{opacity:1;color:#7dea9b;font-weight:700}
+.net{font-weight:800}.net.p{color:#7dea9b}.net.n{color:#ff8f8f}
+
+/* 结算大字 */
+#banner{position:absolute!important;left:50%;top:44%;transform:translate(-50%,-50%);font-size:64px;font-weight:900;font-family:Georgia,serif;
+  text-shadow:0 4px 0 rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.6);pointer-events:none;animation:ban .5s cubic-bezier(.2,1.5,.4,1) backwards;z-index:5;white-space:nowrap}
+#banner.p{color:#ffe07a}#banner.n{color:#ff8a8a}#banner.z{color:#e6e9ee}
+@keyframes ban{from{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+
+/* ---------- 侧栏 ---------- */
+#side{width:250px;flex:none;display:flex;flex-direction:column;background:rgba(0,0,0,.4);border-left:1px solid rgba(255,255,255,.07)}
+#side h3{margin:0;padding:10px 14px;font-size:12px;letter-spacing:3px;opacity:.6;font-weight:500}
+#log{flex:1;overflow-y:auto;padding:0 14px 8px;font-size:13px;line-height:1.6;user-select:text}
+#log div{opacity:.7}#log div.c{opacity:1}#log b{color:var(--gold);font-weight:600}
+#chat{display:flex;gap:6px;padding:10px;border-top:1px solid rgba(255,255,255,.07)}
+#chat input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:0;border-radius:8px;padding:9px 10px;color:#fff;font-size:14px;outline:none;user-select:text}
+
+/* ---------- 操作栏 ---------- */
+#bar{flex:none;background:linear-gradient(#1b1d24,#0e0f13);border-top:1px solid rgba(255,255,255,.1);position:relative;padding:12px 14px calc(12px + env(safe-area-inset-bottom));min-height:84px;
+  display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#tbar{position:absolute;left:0;top:-3px;height:3px;background:linear-gradient(90deg,#f3d98a,#e5484d);width:0;transition:width .1s linear}
+.chips{display:flex;gap:8px}
+.chips button{width:52px;height:52px;padding:0;background:none;border-radius:50%;transition:transform .1s}
+.chips button .chip{width:100%;height:100%;font-size:14px}
+.chips button:hover{transform:translateY(-4px)}.chips button:active{transform:scale(.92)}
+.chips button:disabled{opacity:.3;pointer-events:none}
+.amt{min-width:92px;text-align:center}
+.amt small{display:block;font-size:11px;opacity:.6;letter-spacing:2px}
+.amt b{font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+.btn{border-radius:12px;padding:13px 20px;font-size:16px;font-weight:700;min-width:84px;background:#3a3f4b;box-shadow:0 4px 0 #1f2229;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1f2229}
+.btn:disabled{opacity:.3;pointer-events:none}
+.btn.hit{background:#1f9d5c;box-shadow:0 4px 0 #116338}.btn.stand{background:#c8383f;box-shadow:0 4px 0 #7f1e24}
+.btn.dbl{background:#d08a1e;box-shadow:0 4px 0 #84560d}.btn.spl{background:#3a6fd0;box-shadow:0 4px 0 #1f3f80}
+.btn small{display:block;font-size:10px;font-weight:400;opacity:.8}
+.wait{opacity:.75;font-size:15px;letter-spacing:1px}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:rgba(0,0,0,.85);padding:10px 18px;border-radius:10px;font-size:14px;z-index:50;border:1px solid rgba(255,255,255,.15)}
+#conn{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:40;font-size:16px}
+
+@media (max-width:1050px){#side{position:fixed;right:0;top:44px;bottom:96px;z-index:30;transform:translateX(100%);transition:transform .2s;background:rgba(10,12,16,.96)}
+  #side.open{transform:none}}
+@media (min-width:1051px){#logbtn{display:none}}
+@media (max-width:760px){
+  :root{--cw:44px}
+  #tablewrap{padding:6px 6px 2px}
+  .felt{border-width:8px;border-radius:22px}
+  .legend{font-size:10px;letter-spacing:2px}.legend b{font-size:12px}
+  .shoe{display:none}
+  #seats{flex-wrap:wrap;gap:4px 2px;padding:0 2px 8px;align-content:flex-end}
+  .seat{flex:0 0 32.5%;max-width:32.5%;transform:none}
+  .hands{gap:2px;min-height:calc(var(--cw)*1.42 + 24px)}
+  .spot{width:34px;height:34px}.spot .chip{font-size:9px}
+  .plate{padding:3px 4px}.plate .nm{font-size:12px}
+  #banner{font-size:44px}
+  .chips{gap:5px}.chips button{width:44px;height:44px}.chips button .chip{font-size:12px}
+  .btn{padding:12px 12px;min-width:66px;font-size:15px}
+  #bar{gap:8px;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+  header .brand{display:none}
+}
+@media (max-height:620px) and (min-width:761px){:root{--cw:50px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="panel" id="lform">
+    <div class="logo">♠<span class="r">♥</span>♣<span class="r">♦</span></div>
+    <h1>21 点</h1>
+    <div class="sub">好友联机牌桌 · 系统坐庄</div>
+    <label>你的昵称</label>
+    <input id="iname" maxlength="12" placeholder="例如：小王" autocomplete="off">
+    <label>房间号（和朋友填一样的就在同一桌）</label>
+    <input id="iroom" maxlength="16" placeholder="大厅" autocomplete="off">
+    <button class="gold" id="go" type="submit">入座</button>
+    <div id="lerr"></div>
+    <div class="rules">初始筹码 1000 · 黑杰克赔 3:2 · 庄家 17 点停牌<br>6 副牌 · 可加倍 / 分牌 · 无保险</div>
+  </form>
+</div>
+
+<div id="game" hidden>
+  <header>
+    <span class="brand">♠ BLACKJACK</span>
+    <span class="room" id="hroom"></span>
+    <button class="hbtn" id="invite">复制邀请链接</button>
+    <span class="sp"></span>
+    <span>筹码 <span class="mychips" id="hchips">0</span></span>
+    <button class="hbtn" id="logbtn">记录</button>
+    <button class="hbtn" id="leave">离开</button>
+  </header>
+  <div id="mid">
+    <div id="tablewrap">
+      <div class="felt">
+        <div class="shoe"><i></i><span id="shoe"></span></div>
+        <div id="dealer"></div>
+        <div class="legend"><b>BLACKJACK PAYS 3 TO 2</b><br>庄家 17 点及以上停牌 · 无保险</div>
+        <div id="msg"></div>
+        <div id="seats"></div>
+        <div id="banner" hidden></div>
+      </div>
+    </div>
+    <aside id="side">
+      <h3>牌桌记录</h3>
+      <div id="log"></div>
+      <form id="chat"><input id="ctext" maxlength="80" placeholder="说点什么…" autocomplete="off"><button class="hbtn" type="submit">发送</button></form>
+    </aside>
+  </div>
+  <footer id="bar"><div id="tbar"></div><div id="ctl" style="display:contents"></div></footer>
+</div>
+<div id="conn" hidden>连接已断开，正在重连…</div>
+<div id="toast" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUIT={S:'♠',H:'♥',D:'♦',C:'♣'};
+const RES={win:'赢',lose:'输',push:'平局',bj:'黑杰克!',bust:'爆牌'};
+const DENOM=[10,25,50,100,500];
+let late=0,ws,S=null,joined=false,wantJoin=null,myBet=0,deadline=0,span=1,seen=new Set(),seenRound=-1,fresh=0,retry=0;
+
+const qs=new URLSearchParams(location.search);
+$('iname').value=localStorage.bjName||'';
+$('iroom').value=qs.get('room')||localStorage.bjRoom||'';
+
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+
+async function wsBase(){ // 静态托管(如 GitHub Pages)时，从 server.json 读取游戏服务器地址；否则连本站
+  try{const r=await fetch('server.json?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){const j=await r.json();if(j.url)return j.url.replace(/^http/,'ws').replace(/\/+$/,'')}}catch(e){}
+  return (location.protocol==='https:'?'wss://':'ws://')+location.host}
+async function connect(){
+  ws=new WebSocket(await wsBase()+'/ws');
+  ws.onopen=()=>{retry=0;$('conn').hidden=true;if(wantJoin)send(wantJoin)};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.t==='hello'){localStorage.bjToken=m.token}
+    else if(m.t==='error'){$('lerr').textContent=m.msg;toast(m.msg);if(!joined){wantJoin=null}}
+    else if(m.t==='left'){joined=false;wantJoin=null;S=null;$('game').hidden=true;$('login').hidden=false}
+    else if(m.t==='state'){S=m;if(!joined){joined=true;$('login').hidden=true;$('game').hidden=false;
+        history.replaceState(null,'','?room='+encodeURIComponent(m.room))}
+      deadline=m.left?performance.now()+m.left*1000:0;span=m.span||1;render()}};
+  ws.onclose=()=>{if(wantJoin)$('conn').hidden=false;setTimeout(connect,Math.min(5000,800+retry++*700))};
+}
+connect();
+
+$('lform').onsubmit=e=>{e.preventDefault();
+  const name=$('iname').value.trim(),room=$('iroom').value.trim();
+  if(!name){$('lerr').textContent='先起个昵称吧';return}
+  localStorage.bjName=name;localStorage.bjRoom=room;$('lerr').textContent='';
+  wantJoin={t:'join',token:localStorage.bjToken||'',name,room};send(wantJoin)};
+$('leave').onclick=()=>{if(confirm('确定离开牌桌？进行中的牌局会被放弃。'))send({t:'leave'})};
+$('invite').onclick=()=>{const u=location.origin+location.pathname+'?room='+encodeURIComponent(S.room);
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('邀请链接已复制，发给朋友吧'),()=>prompt('复制这个链接发给朋友',u))};
+$('logbtn').onclick=()=>$('side').classList.toggle('open');
+$('chat').onsubmit=e=>{e.preventDefault();const t=$('ctext').value.trim();if(t){send({t:'chat',text:t});$('ctext').value=''}};
+
+function cardEl(c,key,di){
+  let cls='card',inner='';
+  if(!c)cls+=' back';else{const r=c[0]==='T'?'10':c[0],s=SUIT[c[1]];if('HD'.includes(c[1]))cls+=' red';
+    inner=`<span class="cr">${r}<i>${s}</i></span><span class="big">${s}</span><span class="cr br">${r}<i>${s}</i></span>`}
+  let st='';
+  if(!seen.has(key)){seen.add(key);if(c&&di===1){cls+=' flip';late=1.5}else if(c&&di>=2){cls+=' flip2';late=1.95}else{cls+=' in';st=` style="animation-delay:${fresh++*110}ms"`}}
+  return `<div class="${cls}"${st}>${inner}</div>`;
+}
+function chipCls(a){let c=10;for(const d of DENOM)if(a>=d)c=d;return 'c'+c}
+function totText(h){return h.bj?'黑杰克':h.total>21?'爆 '+h.total:(h.soft&&h.total<21&&!h.done?(h.total-10)+'/'+h.total:h.total)}
+
+function render(){
+  if(!S)return;
+  if(S.round!==seenRound||S.phase==='betting'){if(S.round!==seenRound)seen=new Set();seenRound=S.round}
+  fresh=0;
+  const me=S.seats[S.you];
+  $('hroom').textContent='房间 '+S.room;
+  $('hchips').textContent=me?me.chips:0;
+  $('shoe').textContent='剩 '+S.shoe+' 张';
+  // 庄家
+  const d=S.dealer;
+  let dh='<div class="dlabel">庄 家</div><div class="hand"><div class="cards">';
+  late=0;d.cards.forEach((c,i)=>dh+=cardEl(c,'d'+i+(c||'x'),i));const dl=late;
+  dh+='</div>';
+  if(d.cards.length)dh+=`<div ${dl?`style="--d:${dl}s"`:''} class="tot ${dl?'late ':''}${d.total>21?'bust':d.bj?'bj':''}">${d.bj?'黑杰克':d.total>21?'爆 '+d.total:d.total}</div>`;
+  $('dealer').innerHTML=dh+'</div>';
+  // 座位
+  const n=S.seats.length;let sh='';
+  S.seats.forEach((p,i)=>{
+    const off=Math.abs(i-(n-1)/2),oy=Math.round(-off*off*11);
+    if(!p){sh+=`<div class="seat empty" style="--oy:${oy}px"><div class="hands"></div><div class="spot">空位</div><div class="plate"><div class="nm">等待入座</div><div class="ch">&nbsp;</div></div></div>`;return}
+    const turn=S.turn&&S.turn.seat===i;
+    sh+=`<div class="seat${i===S.you?' me':''}${p.on?'':' off'}${turn?' turn':''}" style="--oy:${oy}px"><div class="hands">`;
+    p.hands.forEach((h,j)=>{
+      sh+=`<div class="hand${turn&&S.turn.hand===j?' active':''}"><div class="cards">`;
+      h.cards.forEach((c,k)=>sh+=cardEl(c,`p${i}h${j}c${k}${c}`));
+      sh+=`</div><div class="tot ${h.total>21?'bust':h.bj?'bj':''}">${totText(h)} · 注 ${h.bet}</div>`;
+      if(h.result)sh+=`<div class="res ${h.result}">${RES[h.result]}${h.net>0?' +'+h.net:''}</div>`;
+      else if(h.total>21)sh+=`<div class="res bust">爆牌</div>`;
+      sh+='</div>'});
+    sh+='</div>';
+    const stake=p.hands.length?p.hands.reduce((a,h)=>a+h.bet,0):(i===S.you&&!p.bet?myBet:p.bet);
+    sh+=`<div class="spot">${stake?`<div class="chip ${chipCls(stake)}">${stake}</div>`:'下注'}</div>`;
+    const net=S.phase==='settle'&&p.hands.length?` <span class="net ${p.net>0?'p':p.net<0?'n':''}">${p.net>0?'+':''}${p.net}</span>`:'';
+    sh+=`<div class="plate"><div class="nm">${esc(p.name)}${i===S.you?'（你）':''}${p.on?'':' · 离线'}</div><div class="ch">◉ ${p.chips}${net}</div>${S.phase==='betting'&&p.on?(p.bet>0?'<div class="rdy y">✓ 已准备</div>':'<div class="rdy">未准备</div>'):''}</div></div>`;
+  });
+  $('seats').innerHTML=sh;
+  $('msg').textContent=S.msg||'';
+  // 结算横幅
+  const b=$('banner');
+  if(S.phase==='settle'&&me&&me.hands.length){const key='r'+S.round;
+    if(b.dataset.k!==key){b.dataset.k=key;b.className=me.net>0?'p':me.net<0?'n':'z';
+      b.textContent=me.net>0?'+'+me.net:me.net<0?''+me.net:'平局';b.hidden=false;b.style.animation='none';b.offsetWidth;b.style.animation=''}}
+  else{b.hidden=true;b.dataset.k=''}
+  // 记录
+  const lg=$('log'),atEnd=lg.scrollHeight-lg.scrollTop-lg.clientHeight<40;
+  lg.innerHTML=S.log.map(l=>l.n?`<div class="c"><b>${esc(l.n)}：</b>${esc(l.x)}</div>`:`<div>· ${esc(l.x)}</div>`).join('');
+  if(atEnd)lg.scrollTop=lg.scrollHeight;
+  renderBar();
+}
+
+function renderBar(){
+  const me=S.seats[S.you],c=$('ctl');if(!me){c.innerHTML='';return}
+  const cap=Math.min(S.max,me.chips);
+  if(myBet>cap)myBet=cap;
+  let h='';
+  if(S.phase==='betting'){
+    if(me.bet>0)h=`<span class="wait">✓ 已准备 · 下注 <b style="color:var(--gold)">${me.bet}</b>${S.left?'，马上发牌':'，等待其他玩家准备…'}</span><button class="btn" data-a="cancel">取消准备</button>`;
+    else if(me.chips<S.min)h=`<span class="wait">筹码用光了</span><button class="gold" data-a="rebuy">补充 ${S.start} 筹码</button>`;
+    else{
+      h='<div class="chips">'+DENOM.map(v=>`<button data-chip="${v}" ${myBet+v>cap?'disabled':''}><div class="chip c${v}">${v}</div></button>`).join('')+'</div>';
+      h+=`<div class="amt"><small>本局下注</small><b>${myBet}</b></div>`;
+      h+=`<button class="btn" data-a="clear" ${myBet?'':'disabled'}>清空</button>`;
+      if(S.last&&S.last<=cap)h+=`<button class="btn" data-a="repeat">同上局 ${S.last} 并准备</button>`;
+      h+=`<button class="gold" data-a="bet" ${myBet>=S.min?'':'disabled style="opacity:.4"'}>准备</button>`;
+    }
+  }else if(S.phase==='playing'&&S.turn&&S.turn.seat===S.you){
+    const hd=me.hands[S.turn.hand],two=hd.cards.length===2,can=me.chips>=hd.bet;
+    const v=x=>x[0]==='A'?11:'TJQK'.includes(x[0])?10:+x[0];
+    const sp=two&&me.hands.length===1&&can&&v(hd.cards[0])===v(hd.cards[1]);
+    h=`<button class="btn hit" data-a="hit">要牌</button><button class="btn stand" data-a="stand">停牌</button>
+       <button class="btn dbl" data-a="double" ${two&&can?'':'disabled'}>加倍<small>+${hd.bet}</small></button>
+       <button class="btn spl" data-a="split" ${sp?'':'disabled'}>分牌</button>`;
+  }else{
+    let t='';
+    if(S.phase==='playing'&&S.turn){const p=S.seats[S.turn.seat];t='等待 '+(p?esc(p.name):'')+' 操作…'}
+    else if(S.phase==='dealing')t='发牌中…';
+    else if(S.phase==='dealer')t='庄家回合…';
+    else if(S.phase==='settle')t=me.hands.length?'本局结算，马上开始下一局':'下一局马上开始';
+    if(S.phase!=='settle'&&S.phase!=='betting'&&!me.hands.length)t='本局进行中，下一局可加入';
+    h=`<span class="wait">${t}</span>`;
+  }
+  c.innerHTML=h;
+}
+$('bar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!S)return;
+  if(b.dataset.chip){myBet+=+b.dataset.chip;render();return}
+  const a=b.dataset.a;
+  if(a==='clear'){myBet=0;render()}
+  else if(a==='repeat'){myBet=S.last;send({t:'bet',amount:myBet})}
+  else if(a==='bet')send({t:'bet',amount:myBet});
+  else if(a==='cancel')send({t:'bet',amount:0});
+  else if(a==='rebuy')send({t:'rebuy'});
+  else if(a)send({t:'act',a});
+});
+setInterval(()=>{const left=deadline?Math.max(0,deadline-performance.now())/1000:0;
+  $('tbar').style.width=(deadline?Math.min(100,left/span*100):0)+'%'},100);
+</script>
+</body>
+</html>
