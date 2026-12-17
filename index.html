@@ -113,6 +113,18 @@ header .mychips{color:var(--gold);font-weight:700;font-variant-numeric:tabular-n
 .seat.off .plate{opacity:.45}
 .seat.empty .plate{background:transparent;border-style:dashed;opacity:.45}
 .seat.turn .plate{box-shadow:0 0 14px rgba(232,198,106,.7)}
+.tl{font-size:10px;margin-top:1px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl i{font-style:normal;opacity:.6}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:45;padding:12px}
+.mbox{width:100%;max-width:520px;max-height:92%;overflow:auto;background:#10231b;border:1px solid rgba(232,198,106,.5);border-radius:16px;padding:18px 16px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.mbox h2{margin:0 0 4px;font-size:18px;color:var(--gold);letter-spacing:2px;text-align:center}
+.mbox p{font-size:12px;opacity:.7;text-align:center;margin:4px 0 10px}
+.bd{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.bd th{font-weight:500;opacity:.6;font-size:11px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.15);text-align:right}
+.bd td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-align:right}
+.bd th:nth-child(1),.bd td:nth-child(1){text-align:left;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd td.net{font-size:15px}
+.mbtns{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.btn.sm{padding:8px 12px;min-width:0;font-size:13px;font-weight:500}
 .rdy{font-size:11px;margin-top:2px;opacity:.55}.rdy.y{opacity:1;color:#7dea9b;font-weight:700}
 .net{font-weight:800}.net.p{color:#7dea9b}.net.n{color:#ff8f8f}
 
@@ -253,6 +265,7 @@ header .mychips{color:var(--gold);font-weight:700;font-variant-numeric:tabular-n
     <button class="hbtn" id="invite">复制邀请链接</button>
     <span class="sp"></span>
     <span>筹码 <span class="mychips" id="hchips">0</span></span>
+    <button class="hbtn" id="plbtn">盈亏</button>
     <button class="hbtn" id="logbtn">记录</button>
     <button class="hbtn" id="leave">离开</button>
   </header>
@@ -275,6 +288,7 @@ header .mychips{color:var(--gold);font-weight:700;font-variant-numeric:tabular-n
   </div>
   <footer id="bar"><div id="tbar"></div><div id="ctl" style="display:contents"></div></footer>
 </div>
+<div id="modal" hidden><div class="mbox"><h2 id="mtitle"></h2><div id="mbody"></div><div class="mbtns" id="mbtns"></div></div></div>
 <div id="conn" hidden>连接已断开，正在重连…</div>
 <div id="toast" hidden></div>
 
@@ -303,7 +317,8 @@ async function connect(){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='hello'){localStorage.bjToken=m.token}
     else if(m.t==='error'){$('lerr').textContent=m.msg;toast(m.msg);if(!joined){wantJoin=null}}
-    else if(m.t==='left'){joined=false;wantJoin=null;S=null;$('game').hidden=true;$('login').hidden=false}
+    else if(m.t==='final'){showFinal(m)}
+    else if(m.t==='left'){$('modal').hidden=true;joined=false;wantJoin=null;S=null;$('game').hidden=true;$('login').hidden=false}
     else if(m.t==='state'){S=m;if(!joined){joined=true;$('login').hidden=true;$('game').hidden=false;
         history.replaceState(null,'','?room='+encodeURIComponent(m.room))}
       deadline=m.left?performance.now()+m.left*1000:0;span=m.span||1;render()}};
@@ -366,7 +381,7 @@ function render(){
     const stake=p.hands.length?p.hands.reduce((a,h)=>a+h.bet,0):(i===S.you&&!p.bet?myBet:p.bet);
     sh+=`<div class="spot">${stake?`<div class="chip ${chipCls(stake)}">${stake}</div>`:'下注'}</div>`;
     const net=S.phase==='settle'&&p.hands.length?` <span class="net ${p.net>0?'p':p.net<0?'n':''}">${p.net>0?'+':''}${p.net}</span>`:'';
-    sh+=`<div class="plate"><div class="nm">${esc(p.name)}${i===S.you?'（你）':''}${p.on?'':' · 离线'}</div><div class="ch">◉ ${p.chips}${net}</div>${S.phase==='betting'&&p.on?(p.bet>0?'<div class="rdy y">✓ 已准备</div>':'<div class="rdy">未准备</div>'):''}</div></div>`;
+    sh+=`<div class="plate"><div class="nm">${esc(p.name)}${i===S.you?'（你）':''}${p.on?'':' · 离线'}</div><div class="ch">◉ ${p.chips}${net}</div><div class="tl"><i>总</i> <span class="net ${p.pl>0?'p':p.pl<0?'n':''}">${p.pl>0?'+':''}${p.pl}</span>${p.rebuys?` <i>· 补${p.rebuys}次</i>`:''}</div>${p.sit?'<div class="rdy">👁 观战中</div>':S.phase==='betting'&&p.on?(p.bet>0?'<div class="rdy y">✓ 已准备</div>':'<div class="rdy">未准备</div>'):''}</div></div>`;
   });
   $('seats').innerHTML=sh;
   $('msg').textContent=S.msg||'';
@@ -381,6 +396,7 @@ function render(){
   lg.innerHTML=S.log.map(l=>l.n?`<div class="c"><b>${esc(l.n)}：</b>${esc(l.x)}</div>`:`<div>· ${esc(l.x)}</div>`).join('');
   if(atEnd)lg.scrollTop=lg.scrollHeight;
   renderBar();
+  if(modalMode==='live'&&!$('modal').hidden)showBoard();
 }
 
 function renderBar(){
@@ -390,13 +406,15 @@ function renderBar(){
   let h='';
   if(S.phase==='betting'){
     if(me.bet>0)h=`<span class="wait">✓ 已准备 · 下注 <b style="color:var(--gold)">${me.bet}</b>${S.left?'，马上发牌':'，等待其他玩家准备…'}</span><button class="btn" data-a="cancel">取消准备</button>`;
-    else if(me.chips<S.min)h=`<span class="wait">筹码用光了</span><button class="gold" data-a="rebuy">补充 ${S.start} 筹码</button>`;
+    else if(me.sit)h=`<span class="wait">👁 观战中，不参与发牌</span>`+(me.chips<S.min?`<button class="gold" data-a="rebuy">补充 ${S.start} 筹码</button>`:`<button class="gold" data-a="unsit">回到牌局</button>`);
+    else if(me.chips<S.min)h=`<span class="wait">筹码用光了${me.rebuys?`（已补 ${me.rebuys} 次）`:''}</span><button class="gold" data-a="rebuy">补充 ${S.start} 筹码</button><button class="btn" data-a="sit">先观战</button>`;
     else{
       h='<div class="chips">'+DENOM.map(v=>`<button data-chip="${v}" ${myBet+v>cap?'disabled':''}><div class="chip c${v}">${v}</div></button>`).join('')+'</div>';
       h+=`<div class="amt"><small>本局下注</small><b>${myBet}</b></div>`;
       h+=`<button class="btn" data-a="clear" ${myBet?'':'disabled'}>清空</button>`;
       if(S.last&&S.last<=cap)h+=`<button class="btn" data-a="repeat">同上局 ${S.last} 并准备</button>`;
       h+=`<button class="gold" data-a="bet" ${myBet>=S.min?'':'disabled style="opacity:.4"'}>准备</button>`;
+      h+=`<button class="btn sm" data-a="sit">观战</button>`;
     }
   }else if(S.phase==='playing'&&S.turn&&S.turn.seat===S.you){
     const hd=me.hands[S.turn.hand],two=hd.cards.length===2,can=me.chips>=hd.bet;
@@ -425,8 +443,29 @@ $('bar').addEventListener('click',e=>{
   else if(a==='bet')send({t:'bet',amount:myBet});
   else if(a==='cancel')send({t:'bet',amount:0});
   else if(a==='rebuy')send({t:'rebuy'});
+  else if(a==='sit')send({t:'sit',on:true});
+  else if(a==='unsit')send({t:'sit',on:false});
   else if(a)send({t:'act',a});
 });
+
+// ---------- 盈亏榜 ----------
+const sgn=v=>(v>0?'+':'')+v, ncl=v=>v>0?'p':v<0?'n':'';
+function boardHTML(b){return '<table class="bd"><tr><th>玩家</th><th>局数</th><th>买入</th><th>补筹码</th><th>筹码</th><th>净盈亏</th></tr>'+
+  b.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.rounds}</td><td>${r.buyin}</td><td>${r.rebuys?r.rebuys+' 次':'-'}</td><td>${r.chips}</td><td class="net ${ncl(r.pl)}">${sgn(r.pl)}</td></tr>`).join('')+'</table>'}
+let modalMode='';
+function showBoard(){if(!S)return;modalMode='live';
+  const b=S.seats.filter(Boolean).map(p=>({name:p.name,rounds:p.rounds,buyin:p.buyin,rebuys:p.rebuys,chips:p.chips,pl:p.pl})).sort((x,y)=>y.pl-x.pl);
+  $('mtitle').textContent='目前净盈亏';
+  $('mbody').innerHTML='<p>净盈亏 = 当前筹码 − 累计买入（初始 '+S.start+' + 每次补充 '+S.start+'）</p>'+boardHTML(b);
+  $('mbtns').innerHTML=`<button class="btn" data-m="close">关闭</button><button class="btn stand" data-m="reset" ${S.phase==='betting'?'':'disabled'}>结算并重开一场</button>`;
+  $('modal').hidden=false}
+function showFinal(m){modalMode='final';$('mtitle').textContent='本场结算';
+  $('mbody').innerHTML='<p>'+esc(m.by)+' 结算了本场。所有人筹码已重置为 '+m.start+'，可以开始新的一场。</p>'+boardHTML(m.board);
+  $('mbtns').innerHTML='<button class="gold" data-m="close">知道了</button>';$('modal').hidden=false}
+$('plbtn').onclick=showBoard;
+$('modal').addEventListener('click',e=>{const m=e.target.closest('[data-m]');
+  if(e.target.id==='modal'||(m&&m.dataset.m==='close')){$('modal').hidden=true;modalMode='';return}
+  if(m&&m.dataset.m==='reset'&&confirm('结算本场并把所有人的筹码重置为 '+S.start+'？\n会给桌上每个人弹出最终盈亏表。'))send({t:'reset'})});
 setInterval(()=>{const left=deadline?Math.max(0,deadline-performance.now())/1000:0;
   $('tbar').style.width=(deadline?Math.min(100,left/span*100):0)+'%'},100);
 </script>
