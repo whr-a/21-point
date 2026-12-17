@@ -457,6 +457,8 @@ function showBoard(){if(!S)return;modalMode='live';
   const b=S.seats.filter(Boolean).map(p=>({name:p.name,rounds:p.rounds,buyin:p.buyin,rebuys:p.rebuys,chips:p.chips,pl:p.pl})).sort((x,y)=>y.pl-x.pl);
   $('mtitle').textContent='目前净盈亏';
   $('mbody').innerHTML='<p>净盈亏 = 当前筹码 − 累计买入（初始 '+S.start+' + 每次补充 '+S.start+'）</p>'+boardHTML(b);
+  const ds=S.dstat;if(ds&&ds.n){const pc=v=>Math.round(v/ds.n*100)+'%';
+    $('mbody').innerHTML+='<p style="margin-top:12px;text-align:left;line-height:1.7">庄家本桌已打 <b>'+ds.n+'</b> 手：20 点及以上 '+ds.hi+' 手（'+pc(ds.hi)+'，理论约 30%），爆牌 '+ds.bust+' 手（'+pc(ds.bust)+'，理论约 28%）<br>最近：'+ds.last.join(' ')+'</p>'}
   $('mbtns').innerHTML=`<button class="btn" data-m="close">关闭</button><button class="btn stand" data-m="reset" ${S.phase==='betting'?'':'disabled'}>结算并重开一场</button>`;
   $('modal').hidden=false}
 function showFinal(m){modalMode='final';$('mtitle').textContent='本场结算';
